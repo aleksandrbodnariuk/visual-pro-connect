@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Додати захищене встановлення пароля адміністратором без пошти та перевірити правила доступу й надійності.
+- [ ] Перевірити зміну пароля через адмінпанель під реальним акаунтом — блокер: зовнішня авторизована сесія недоступна.
+
 - [x] Move Android APK delivery to Supabase Storage and verify downloaded binary.
 - [x] Publish replacement APKs safely from admin and adapt existing update button for native Android.
 - [x] Test download/replacement/version handling; document native signing requirements.

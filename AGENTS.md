@@ -1,5 +1,7 @@
 # Project architecture rules
 
+- Admin password resets use an authenticated Edge Function with server-side user_roles checks and the official Auth Admin API; never hash passwords or edit auth tables directly, because Auth owns credential and identity consistency. Founder accounts are protected and passwords never enter logs or persistence.
+
 - Message receipts distinguish persisted sends from confirmed reads using `messageReceipt`; never infer device delivery from a saved row because no device-delivery signal is tracked.
 
 - Paginate social feeds at the database boundary and fetch engagement data only for rendered posts, because large eager loads do not scale on mobile.

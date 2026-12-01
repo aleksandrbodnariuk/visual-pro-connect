@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Ban, ShieldCheck, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { AdminSetPasswordDialog } from './AdminSetPasswordDialog';
 
 interface UserActionsProps {
   user: any;
@@ -14,6 +15,7 @@ export function UserActions({ user, onDeleteUser, onToggleBlock }: UserActionsPr
   const isFounder = user.founder_admin;
   const isBlocked = Boolean(user.is_blocked);
   const [sendingMagicLink, setSendingMagicLink] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
 
   const handleSendMagicLink = async () => {
     if (!user.email) {
@@ -43,7 +45,15 @@ export function UserActions({ user, onDeleteUser, onToggleBlock }: UserActionsPr
   };
 
   return (
-    <div className="flex space-x-2">
+    <div className="flex flex-wrap gap-2">
+      {!isFounder && user.email && (
+        <>
+          <Button variant="outline" size="sm" onClick={() => setPasswordOpen(true)} title="Встановити пароль без листа">
+            <KeyRound className="h-4 w-4 mr-1" />Пароль
+          </Button>
+          {passwordOpen && <AdminSetPasswordDialog user={user} open={passwordOpen} onOpenChange={setPasswordOpen} />}
+        </>
+      )}
       {user.email && (
         <Button
           variant="outline"
