@@ -21,6 +21,7 @@
     /* Фіолетовий */
     --secondary: 259 90% 66%; /* #8B5CF6 */
     --secondary-foreground: 0 0% 98%;
+    --message-read: 197 95% 80%;
 
     /* Світло-синій */
     --accent: 202 92% 49%; /* #0EA5E9 */

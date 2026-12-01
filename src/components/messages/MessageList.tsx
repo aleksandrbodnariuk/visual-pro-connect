@@ -5,6 +5,7 @@ import { MessageReactions } from "./MessageReactions";
 import { PollMessage } from "./PollMessage";
 import { supabase } from "@/integrations/supabase/client";
 import { Check, CheckCheck } from "lucide-react";
+import { messageReceipt } from "@/lib/messageReceipt";
 import {
   Dialog,
   DialogContent,
@@ -249,14 +250,6 @@ export function MessageList({
     }
   }, [messages.length]);
 
-  // Find the very last sender message (for delivered indicator if not read)
-  const lastSenderMsgId = (() => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].isSender && !messages[i].systemEvent) return messages[i].id;
-    }
-    return null;
-  })();
-
   // Find the last *read* sender message (where to show recipient's avatar)
   // Only show avatar on the most-recent read message, like Messenger
   const lastReadSenderMsgId = (() => {
@@ -333,7 +326,7 @@ export function MessageList({
                     <div
                       className={`rounded-2xl px-4 py-2 ${
                         message.isSender
-                          ? "bg-gradient-purple text-white"
+                          ? "bg-gradient-purple text-secondary-foreground"
                           : "bg-muted"
                       }`}
                     >
@@ -368,19 +361,17 @@ export function MessageList({
                       )}
                       
                       <div className={`mt-1 flex items-center gap-1 text-xs ${
-                        message.isSender ? "justify-end text-white/70" : "text-muted-foreground"
+                        message.isSender ? "justify-end text-secondary-foreground/70" : "text-muted-foreground"
                       }`}>
                         {message.isEdited && (
                           <span className="italic">(редаговано)</span>
                         )}
                         <span>{message.timestamp}</span>
                         {!isGroup && message.isSender && !message.systemEvent && (
-                          message.id.startsWith('temp') ? (
-                            <Check className="w-3.5 h-3.5" aria-label="Надіслано" />
-                          ) : message.read ? (
-                            <span title="Прочитано" className="text-sky-300"><CheckCheck className="w-3.5 h-3.5" aria-label="Прочитано" /></span>
+                          messageReceipt(message.read) === 'read' ? (
+                            <span title="Прочитано" className="text-[hsl(var(--message-read))]"><CheckCheck className="w-4 h-4 shrink-0" aria-label="Прочитано" /></span>
                           ) : (
-                            <span title="Доставлено"><CheckCheck className="w-3.5 h-3.5 opacity-70" aria-label="Доставлено" /></span>
+                            <span title="Надіслано"><Check className="w-4 h-4 shrink-0" aria-label="Надіслано" /></span>
                           )
                         )}
                       </div>
@@ -390,9 +381,9 @@ export function MessageList({
                     {!isGroup && message.id === lastReadSenderMsgId && (
                       <div className="flex justify-end mt-1 pr-1" title="Переглянуто">
                         {recipientAvatarUrl ? (
-                          <img src={recipientAvatarUrl} alt="Переглянуто" className="w-4 h-4 rounded-full object-cover ring-1 ring-background" />
+                          <img src={recipientAvatarUrl} alt="Переглянуто" className="w-5 h-5 rounded-full object-cover ring-1 ring-background" />
                         ) : (
-                          <span className="w-4 h-4 rounded-full bg-primary text-primary-foreground text-[8px] font-semibold flex items-center justify-center ring-1 ring-background" aria-label="Переглянуто">
+                          <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[9px] font-semibold flex items-center justify-center ring-1 ring-background" aria-label="Переглянуто">
                             {(recipientName || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()}
                           </span>
                         )}
