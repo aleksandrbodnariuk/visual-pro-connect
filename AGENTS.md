@@ -31,3 +31,5 @@
 - Native Android/iOS builds use Capacitor with `capacitor.config.ts` (webDir `dist`); native folders are generated locally by the owner, because the sandbox cannot build APKs.
 - Android releases use private Supabase Storage, a fixed download redirect, staged unique files and post-publication cleanup; native updates compare Android build codes and open the system browser, because cross-domain asset paths and WebView downloads are unreliable.
 - Native push/badge logic lives in shared web code (`src/lib/nativePush.ts`, `badgeApi.ts`, edge `_shared/fcm.ts`) and never in hand-edited `main.tsx` or native folders; Android permissions are re-applied by `npm run android:sync`, because native folders are regenerated and local edits get lost.
+
+- Dialog, alert-dialog, sheet and drawer surfaces use the shared opaque `modal-surface` and themed `modal-overlay` CSS classes; keep portal backgrounds independent of page backgrounds so underlying content cannot bleed through.

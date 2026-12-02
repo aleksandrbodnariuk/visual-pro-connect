@@ -13,6 +13,7 @@
 
     --popover: 0 0% 100%;
     --popover-foreground: 230 25% 15%;
+    --modal-overlay: 0 0% 0% / 0.65;
 
     /* Основні кольори брендування */
     --primary: 225 22% 14%;  /* Темно-синій #1A1F2C */
@@ -61,6 +62,7 @@
 
     --popover: 230 25% 15%;
     --popover-foreground: 0 0% 98%;
+    --modal-overlay: 0 0% 0% / 0.8;
 
     --primary: 0 0% 98%;
     --primary-foreground: 230 25% 15%;
@@ -401,4 +403,14 @@ select option:checked { background-color: #3b82f6 !important; color: #ffffff !im
   }
   .admin-scope table { min-width: 720px; }
   .admin-scope table th, .admin-scope table td { white-space: nowrap; padding: 0.5rem 0.625rem; font-size: 0.8125rem; }
+}
+
+/* Portal surfaces stay opaque even when page background utilities are overridden. */
+.modal-surface {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  box-shadow: var(--card-shadow);
+}
+.modal-overlay {
+  background-color: hsl(var(--modal-overlay));
 }
