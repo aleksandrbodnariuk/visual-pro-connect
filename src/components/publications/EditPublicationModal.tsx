@@ -236,7 +236,7 @@ export function EditPublicationModal({
             <div className="flex gap-2 pt-4">
               <Button 
                 onClick={handleSubmit} 
-                disabled={isUpdating || (!content.trim() && !previewUrl)}
+                disabled={isUpdating || (!content.trim() && !photoState.photos.length && !previewUrl)}
                 className="flex-1"
               >
                 {isUpdating ? "Збереження..." : "Зберегти зміни"}

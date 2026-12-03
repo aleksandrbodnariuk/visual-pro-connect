@@ -72,14 +72,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
     // Розгортаємо форму при додаванні медіа
     setIsExpanded(true);
 
-    if (type === 'photo' && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setOriginalImageSrc(reader.result as string);
-        setShowImageEditor(true);
-      };
-      reader.readAsDataURL(file);
-    } else if (type === 'video' || file.type.startsWith('video/')) {
+    if (type === 'video' || file.type.startsWith('video/')) {
       toast.info('Завантаження відео наразі в розробці. Використовуйте посилання на YouTube, Facebook, TikTok тощо.');
       e.target.value = '';
       return;
