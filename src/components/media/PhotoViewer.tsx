@@ -13,6 +13,7 @@ import { toast } from "@/hooks/use-toast";
 
 export interface ViewerPhoto {
   id: string;
+  postId?: string;
   media_url: string;
   /** true when the photo is a post (supports reactions/comments) */
   isPost: boolean;
@@ -114,7 +115,7 @@ function PostPanel({ postId }: { postId: string }) {
 export function PhotoViewer({ photos, index, onIndexChange }: Props) {
   const touchX = useRef<number | null>(null);
   const open = index !== null && !!photos[index];
-  const photo = open ? photos[index!] : null;
+  const photo = open ? photos[index ?? 0] : null;
   const prev = useCallback(() => { if (index !== null && index > 0) onIndexChange(index - 1); }, [index, onIndexChange]);
   const next = useCallback(() => { if (index !== null && index < photos.length - 1) onIndexChange(index + 1); }, [index, photos.length, onIndexChange]);
 
@@ -151,23 +152,23 @@ export function PhotoViewer({ photos, index, onIndexChange }: Props) {
               <Button variant="secondary" size="icon" className="absolute left-3 top-3 h-11 w-11 rounded-full" onClick={() => onIndexChange(null)} aria-label="Закрити">
                 <X className="h-5 w-5" />
               </Button>
-              {index! > 0 && (
+              {(index ?? 0) > 0 && (
                 <Button variant="secondary" size="icon" className="absolute left-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full" onClick={prev} aria-label="Попереднє фото">
                   <ChevronLeft className="h-6 w-6" />
                 </Button>
               )}
-              {index! < photos.length - 1 && (
+              {(index ?? 0) < photos.length - 1 && (
                 <Button variant="secondary" size="icon" className="absolute right-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full" onClick={next} aria-label="Наступне фото">
                   <ChevronRight className="h-6 w-6" />
                 </Button>
               )}
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground">
-                {index! + 1} з {photos.length}
+                {(index ?? 0) + 1} з {photos.length}
               </div>
             </div>
             {photo.isPost && (
               <div className="w-full border-t lg:h-full lg:w-[380px] lg:border-l lg:border-t-0">
-                <PostPanel postId={photo.id} />
+                <PostPanel postId={photo.postId || photo.id} />
               </div>
             )}
           </div>

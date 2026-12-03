@@ -289,6 +289,7 @@ export default function Profile() {
         id: data.id,
         content: data.content,
         media_url: data.media_url,
+        media_urls: data.media_urls,
         category: data.category
       });
       setEditPostOpen(true);

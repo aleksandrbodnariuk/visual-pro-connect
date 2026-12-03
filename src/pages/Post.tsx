@@ -1,3 +1,5 @@
+import { PostMediaCollage } from '@/components/feed/PostMediaCollage';
+import { postPhotoUrls } from '@/lib/postPhotos';
 
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -44,6 +46,7 @@ interface Post {
   id: string;
   content: string;
   media_url: string | null;
+  media_urls?: string[];
   likes_count: number;
   comments_count: number;
   created_at: string;
@@ -250,11 +253,7 @@ export default function PostPage() {
             )}
 
             {/* Media */}
-            {post.media_url && (
-              <div className="mb-4 rounded-lg overflow-hidden">
-                <img src={post.media_url} alt="Post media" loading="lazy" className="w-full object-cover" />
-              </div>
-            )}
+            <PostMediaCollage urls={postPhotoUrls(post.media_urls, post.media_url)} postId={post.id} />
 
             {/* Actions */}
             <div className="pt-4 border-t">

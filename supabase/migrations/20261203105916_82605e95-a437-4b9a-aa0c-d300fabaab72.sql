@@ -1,0 +1,2 @@
+ALTER TABLE public.posts ADD COLUMN media_urls text[] NOT NULL DEFAULT '{}'::text[];
+COMMENT ON COLUMN public.posts.media_urls IS 'Ordered photo URLs for one post; legacy media_url remains the first photo or audio source.';

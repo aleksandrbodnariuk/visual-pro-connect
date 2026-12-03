@@ -33,3 +33,5 @@
 - Native push/badge logic lives in shared web code (`src/lib/nativePush.ts`, `badgeApi.ts`, edge `_shared/fcm.ts`) and never in hand-edited `main.tsx` or native folders; Android permissions are re-applied by `npm run android:sync`, because native folders are regenerated and local edits get lost.
 
 - Dialog, alert-dialog, sheet and drawer surfaces use the shared opaque `modal-surface` and themed `modal-overlay` CSS classes; keep portal backgrounds independent of page backgrounds so underlying content cannot bleed through.
+
+- Multi-photo posts use ordered `posts.media_urls`, a legacy cover fallback and shared picker/upload/collage components; sequential uploads avoid phone memory spikes and failed saves clean only newly staged files.

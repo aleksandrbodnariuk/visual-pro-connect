@@ -1,3 +1,7 @@
+import { usePostPhotos } from '@/hooks/usePostPhotos';
+import { PostPhotoPicker } from '@/components/publications/PostPhotoPicker';
+import { uploadPostPhotos } from '@/lib/uploadPostPhotos';
+import { postPhotoUrls } from '@/lib/postPhotos';
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +49,8 @@ export function NewsFeed() {
   const [editPostOpen, setEditPostOpen] = useState(false);
   const [postToEdit, setPostToEdit] = useState<any>(null);
 
+  const photoState = usePostPhotos();
+  const [photoProgress, setPhotoProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -273,6 +279,7 @@ export function NewsFeed() {
 
   // ======== Media handlers (unchanged) ========
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>, type: 'image' | 'video' | 'audio' = 'image') => {
+    if (type === 'image') { photoState.add(Array.from(e.target.files || [])); setIsFormExpanded(true); removeFile(); e.target.value = ''; return; }
     const file = e.target.files?.[0];
     if (!file) return;
     if (type === 'audio') {
@@ -284,7 +291,7 @@ export function NewsFeed() {
     }
     if (file.size > 50 * 1024 * 1024) { toast({ title: 'Розмір файлу не повинен перевищувати 50MB', variant: 'destructive' }); return; }
     setIsFormExpanded(true);
-    if (type === 'audio') { setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); }
+    if (type === 'audio') { photoState.reset(); setSelectedFile(file); setPreviewUrl(URL.createObjectURL(file)); }
     else if (file.type.startsWith('image/')) {
       const reader = new FileReader();
       reader.onload = (event) => { setOriginalImageSrc(event.target?.result as string); setShowImageEditor(true); };
@@ -359,11 +366,14 @@ export function NewsFeed() {
   };
 
   const handleCreatePost = async () => {
-    if (!newPostContent.trim() && !selectedFile) return;
+    if (isUploading || (!newPostContent.trim() && !selectedFile && !photoState.photos.length)) return;
     if (!currentUser?.id) { toast({ title: "Будь ласка, увійдіть в систему", variant: "destructive" }); return; }
     setIsUploading(true);
+    setPhotoProgress(0);
+    let uploadedPhotos: Awaited<ReturnType<typeof uploadPostPhotos>> | undefined;
     try {
-      let mediaUrl = null;
+      uploadedPhotos = await uploadPostPhotos(photoState.photos, currentUser.id, setPhotoProgress);
+      let mediaUrl = uploadedPhotos.urls[0] || null;
       if (selectedFile) {
         const ext = selectedFile.name.split('.').pop() || 'jpg';
         // RLS politika "Authenticated upload with ownership" requires {user_id}/ prefix
@@ -371,14 +381,16 @@ export function NewsFeed() {
         mediaUrl = await uploadToStorage('posts', path, selectedFile, selectedFile.type);
       }
       const { data, error } = await supabase.from('posts').insert([{
-        content: newPostContent, user_id: currentUser.id, media_url: mediaUrl,
+        content: newPostContent, user_id: currentUser.id, media_url: mediaUrl, media_urls: uploadedPhotos.urls,
         category: activeCategory === 'all' ? null : activeCategory
       }]).select().single();
       if (error) throw error;
       setPosts([data, ...posts]);
+      photoState.reset();
       setNewPostContent(""); setIsFormExpanded(false); setSelectedFile(null); setPreviewUrl(null);
       toast({ title: "Публікацію створено!" });
     } catch (error) {
+      await uploadedPhotos?.cleanup();
       console.error("Error:", error);
       toast({ title: "Помилка створення публікації", variant: "destructive" });
     } finally { setIsUploading(false); }
@@ -398,7 +410,7 @@ export function NewsFeed() {
 
   const handleEditPost = (postId: string) => {
     const post = posts.find(p => p.id === postId);
-    if (post) { setPostToEdit({ id: post.id, content: post.content, media_url: post.media_url, category: post.category }); setEditPostOpen(true); }
+    if (post) { setPostToEdit({ id: post.id, content: post.content, media_url: post.media_url, media_urls: post.media_urls, category: post.category }); setEditPostOpen(true); }
   };
 
   const handleEditSuccess = () => { loadInitialPosts(); };
@@ -461,7 +473,7 @@ export function NewsFeed() {
       {/* Create post form */}
       <Card>
         <CardContent className="p-3 md:p-4">
-          <input ref={imageInputRef} type="file" accept="image/*" onChange={(e) => handleFileSelect(e, 'image')} className="hidden" />
+          <input ref={imageInputRef} type="file" accept="image/*" multiple disabled={isUploading} onChange={(e) => handleFileSelect(e, 'image')} className="hidden" />
           <input ref={videoInputRef} type="file" accept="video/*" onChange={(e) => handleFileSelect(e, 'video')} className="hidden" />
           <input ref={audioInputRef} type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.aac,.m4a" onChange={(e) => handleFileSelect(e, 'audio')} className="hidden" />
 
@@ -482,6 +494,8 @@ export function NewsFeed() {
             )}
           </div>
 
+          <PostPhotoPicker state={photoState} disabled={isUploading} />
+          {isUploading && photoState.photos.length > 0 && <p role="status" className="text-sm text-muted-foreground">Завантажено {photoProgress} з {photoState.photos.length}</p>}
           {previewUrl && selectedFile && (
             <div className="mt-3 relative rounded-lg overflow-hidden border bg-muted/30">
               {selectedFile.type.startsWith('audio/') ? (
@@ -524,7 +538,7 @@ export function NewsFeed() {
                 </Button>
               )}
             </div>
-            {(newPostContent.trim() || selectedFile) && (
+            {(newPostContent.trim() || selectedFile || photoState.photos.length > 0) && (
               <Button onClick={handleCreatePost} disabled={isUploading} size="sm">
                 <Send className="h-4 w-4 mr-2" />{isUploading ? "Завантаження..." : "Опублікувати"}
               </Button>
@@ -594,6 +608,7 @@ export function NewsFeed() {
                   } : null}
                   greetingFor={(post as any).target_user_id ? { id: (post as any).target_user_id, name: (post as any).target?.full_name || 'іменинника' } : null}
                   imageUrl={post.media_url || undefined}
+                  imageUrls={post.media_urls}
                   caption={post.content || ''}
                   pollId={(post as any).poll_id ?? null}
                   videoOrientation={(post as any).video_orientation ?? null}

@@ -14,6 +14,7 @@ interface Post {
     profession?: string;
   };
   imageUrl: string;
+  imageUrls?: string[];
   caption: string;
   groupInfo?: { id: string; name: string; avatarUrl?: string; postedAsGroup?: boolean } | null;
   greetingFor?: { id: string; name: string } | null;

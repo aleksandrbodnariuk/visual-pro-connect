@@ -3027,6 +3027,7 @@ export type Database = {
           id: string
           likes_count: number
           media_url: string | null
+          media_urls: string[]
           play_count: number
           poll_id: string | null
           posted_as_group: boolean
@@ -3044,6 +3045,7 @@ export type Database = {
           id?: string
           likes_count?: number
           media_url?: string | null
+          media_urls?: string[]
           play_count?: number
           poll_id?: string | null
           posted_as_group?: boolean
@@ -3060,6 +3062,7 @@ export type Database = {
           id?: string
           likes_count?: number
           media_url?: string | null
+          media_urls?: string[]
           play_count?: number
           poll_id?: string | null
           posted_as_group?: boolean

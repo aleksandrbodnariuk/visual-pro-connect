@@ -99,7 +99,7 @@ export function GroupFeed({ group, currentUser, refreshKey }: Props) {
     const p = posts.find((x) => x.id === postId);
     if (!p) return;
     setEditPost({
-      id: p.id, content: p.content || '', media_url: p.media_url, category: p.category,
+      id: p.id, content: p.content || '', media_url: p.media_url, media_urls: p.media_urls, category: p.category,
       video_orientation: p.video_orientation ?? null,
       target: p.target_user_id ? { id: p.target_user_id, full_name: p.target?.full_name || null, avatar_url: p.target?.avatar_url || null } : null,
     });
@@ -161,6 +161,7 @@ export function GroupFeed({ group, currentUser, refreshKey }: Props) {
             groupInfo={{ id: group.id, name: group.name, avatarUrl: group.avatar_url || '', postedAsGroup: asGroup }}
             greetingFor={post.target_user_id ? { id: post.target_user_id, name: post.target?.full_name || 'іменинника' } : null}
             imageUrl={post.media_url || undefined}
+            imageUrls={post.media_urls}
             caption={post.content || ''}
             pollId={post.poll_id ?? null}
             videoOrientation={post.video_orientation ?? null}

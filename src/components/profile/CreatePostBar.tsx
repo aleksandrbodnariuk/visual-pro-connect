@@ -1,3 +1,7 @@
+import { usePostPhotos } from '@/hooks/usePostPhotos';
+import { PostPhotoPicker } from '@/components/publications/PostPhotoPicker';
+import { uploadPostPhotos } from '@/lib/uploadPostPhotos';
+import { postPhotoUrls } from '@/lib/postPhotos';
 import { useState, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -21,6 +25,8 @@ interface CreatePostBarProps {
 export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
   const [content, setContent] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
+  const photoState = usePostPhotos();
+  const [photoProgress, setPhotoProgress] = useState(0);
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [mediaPreview, setMediaPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -40,6 +46,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
   const handleAudioClick = () => audioInputRef.current?.click();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>, type: 'photo' | 'video' | 'audio') => {
+    if (type === 'photo') { photoState.add(Array.from(e.target.files || [])); clearMedia(); setIsExpanded(true); e.target.value = ''; return; }
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -77,6 +84,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
       e.target.value = '';
       return;
     } else if (type === 'audio') {
+      photoState.reset();
       setMediaFile(file);
       setMediaPreview(URL.createObjectURL(file));
     }
@@ -129,15 +137,19 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
   };
 
   const handleSubmit = async () => {
-    if (!content.trim() && !mediaFile) {
+    if (isSubmitting) return;
+    if (!content.trim() && !mediaFile && !photoState.photos.length) {
       toast.error("Додайте текст або медіа");
       return;
     }
 
     setIsSubmitting(true);
 
+    let uploadedPhotos: Awaited<ReturnType<typeof uploadPostPhotos>> | undefined;
+    setPhotoProgress(0);
     try {
-      let mediaUrl = null;
+      uploadedPhotos = await uploadPostPhotos(photoState.photos, user.id, setPhotoProgress);
+      let mediaUrl = uploadedPhotos.urls[0] || null;
 
       if (mediaFile) {
         const fileExt = mediaFile.name.split('.').pop();
@@ -167,23 +179,24 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
           user_id: user.id,
           content: content.trim() || null,
           media_url: mediaUrl,
+          media_urls: uploadedPhotos.urls,
           likes_count: 0,
           comments_count: 0
         });
 
       if (insertError) {
         console.error('Insert error:', insertError);
-        toast.error("Помилка створення публікації");
-        setIsSubmitting(false);
-        return;
+        throw insertError;
       }
 
       toast.success("Публікацію створено");
+      photoState.reset();
       setContent("");
       setIsExpanded(false);
       clearMedia();
       onSuccess?.();
     } catch (error) {
+      await uploadedPhotos?.cleanup();
       console.error('Submit error:', error);
       toast.error("Щось пішло не так");
     } finally {
@@ -191,7 +204,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
     }
   };
 
-  const hasContent = content.trim() || mediaFile;
+  const hasContent = content.trim() || mediaFile || photoState.photos.length > 0;
 
   return (
     <>
@@ -225,6 +238,8 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
           )}
         </div>
 
+        <PostPhotoPicker state={photoState} disabled={isSubmitting} />
+        {isSubmitting && photoState.photos.length > 0 && <p role="status" className="text-sm text-muted-foreground">Завантажено {photoProgress} з {photoState.photos.length}</p>}
         {/* Медіа превʼю */}
         {mediaPreview && (
           <div className="mt-3 rounded-lg overflow-hidden border bg-muted/20">
@@ -342,7 +357,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
         </div>
 
         {/* Hidden file inputs */}
-        <input ref={photoInputRef} type="file" accept="image/*" className="hidden"
+        <input ref={photoInputRef} type="file" multiple disabled={isSubmitting} accept="image/*" className="hidden"
           onChange={(e) => handleFileChange(e, 'photo')} />
         <input ref={videoInputRef} type="file" accept="video/*" className="hidden"
           onChange={(e) => handleFileChange(e, 'video')} />

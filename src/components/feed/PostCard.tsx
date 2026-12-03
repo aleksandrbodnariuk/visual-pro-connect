@@ -1,3 +1,5 @@
+import { PostMediaCollage } from './PostMediaCollage';
+import { postPhotoUrls } from '@/lib/postPhotos';
 
 import { useState, useRef, useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -47,6 +49,7 @@ export interface PostCardProps {
   /** Birthday person tagged in a greeting post */
   greetingFor?: { id: string; name: string } | null;
   imageUrl?: string;
+  imageUrls?: string[];
   caption: string;
   pollId?: string | null;
   videoOrientation?: "vertical" | "horizontal" | null;
@@ -77,6 +80,7 @@ export function PostCard({
   groupInfo,
   greetingFor,
   imageUrl,
+  imageUrls,
   caption,
   pollId,
   videoOrientation,
@@ -213,11 +217,7 @@ export function PostCard({
         <div className="px-3 pt-2"><AudioPlayer src={imageUrl} postId={id} /></div>
       )}
 
-      {imageUrl && !isAudioUrl && (
-        <div className="relative overflow-hidden bg-muted">
-          <img src={imageUrl} alt={caption} loading="lazy" decoding="async" className="w-full object-contain max-h-[600px] transition-all hover:scale-105" />
-        </div>
-      )}
+      {!isAudioUrl && <PostMediaCollage urls={postPhotoUrls(imageUrls, imageUrl)} postId={id} />}
 
       {videoEmbed && (
         <div className="px-3 pt-2"><VideoPreview embed={videoEmbed} orientationOverride={videoOrientation ?? null} /></div>

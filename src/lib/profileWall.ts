@@ -57,6 +57,7 @@ export async function mapWallPosts(rows: any[], owner: WallOwner) {
         : null,
       greetingFor: post.target_user_id === owner.id ? { id: owner.id, name: owner.name } : null,
       imageUrl: post.media_url,
+      imageUrls: post.media_urls,
       caption: post.content,
       pollId: post.poll_id ?? null,
       videoOrientation: post.video_orientation ?? null,

@@ -1,3 +1,7 @@
+import { usePostPhotos } from '@/hooks/usePostPhotos';
+import { PostPhotoPicker } from '@/components/publications/PostPhotoPicker';
+import { uploadPostPhotos } from '@/lib/uploadPostPhotos';
+import { postPhotoUrls } from '@/lib/postPhotos';
 
 import React, { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,7 +21,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 // Validation schema for post content
 const postSchema = z.object({
   content: z.string()
-    .min(1, "Текст публікації не може бути порожнім")
     .max(10000, "Текст публікації не може перевищувати 10000 символів"),
   category: z.string().max(50).optional().nullable()
 });
@@ -41,46 +44,14 @@ export function CreatePublicationModal({
   const [category, setCategory] = useState("");
   const [videoOrientation, setVideoOrientation] = useState<"auto" | "vertical" | "horizontal">("auto");
   const [isUploading, setIsUploading] = useState(false);
+  const photoState = usePostPhotos();
+  const [photoProgress, setPhotoProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // HEIC check
-    if (HEIC_TYPES.includes(file.type) || file.name.toLowerCase().endsWith('.heic') || file.name.toLowerCase().endsWith('.heif')) {
-      toast.error('Цей формат зображення не підтримується. Будь ласка, використайте JPEG або PNG.');
-      return;
-    }
-
-    if (file.type.startsWith('video/')) {
-      toast.error('Наразі ця функція в розробці. Але ви можете вставити посилання на відео.');
-      return;
-    }
-
-    if (!file.type.startsWith('image/')) {
-      toast.error('Підтримуються лише зображення');
-      return;
-    }
-
-    const sizeCheck = validateImageSize(file, 'post');
-    if (!sizeCheck.valid) {
-      toast.error(sizeCheck.message);
-      return;
-    }
-
-    setSelectedFile(file);
-    
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setPreviewUrl(event.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
   const handleSubmit = async () => {
+    if (isUploading || (!content.trim() && !photoState.photos.length)) return;
     // Validate content with Zod
     const validation = postSchema.safeParse({ content: content.trim(), category: category || null });
     if (!validation.success) {
@@ -88,37 +59,13 @@ export function CreatePublicationModal({
       return;
     }
 
+    let uploadedPhotos: Awaited<ReturnType<typeof uploadPostPhotos>> | undefined;
+    setPhotoProgress(0);
     setIsUploading(true);
     
     try {
-      let mediaUrl = null;
-      
-      // Завантажуємо медіа файл якщо він є
-      if (selectedFile) {
-        let fileToUpload = selectedFile;
-        let contentType = selectedFile.type;
-
-        // Compress images (skip GIFs to preserve animation)
-        if (selectedFile.type.startsWith('image/') && selectedFile.type !== 'image/gif') {
-          toast.loading("Стискання зображення...", { id: "compress-pub" });
-          try {
-            fileToUpload = await compressImageAsFile(selectedFile, 'post');
-            contentType = OUTPUT_FORMAT;
-            console.log(`[CreatePublicationModal] Стиснуто: ${selectedFile.size} → ${fileToUpload.size} байт`);
-          } catch (err) {
-            console.error('Помилка компресії, використовуємо оригінал:', err);
-          }
-          toast.dismiss("compress-pub");
-        }
-
-        const fileExtension = contentType === OUTPUT_FORMAT ? 'webp' : (selectedFile.name.split('.').pop() || 'jpg');
-        // RLS politika "Authenticated upload with ownership" requires {user_id}/ prefix
-        const uniqueFileName = `${userId}/post-${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExtension}`;
-        
-        console.log('Завантаження файлу:', uniqueFileName);
-        mediaUrl = await uploadToStorage('posts', uniqueFileName, fileToUpload, contentType);
-        console.log('Файл завантажено:', mediaUrl);
-      }
+      uploadedPhotos = await uploadPostPhotos(photoState.photos, userId, setPhotoProgress);
+      const mediaUrl = uploadedPhotos.urls[0] || null;
 
       const detectedEmbed = extractVideoEmbed(content);
       const hasVideoEmbed = !!detectedEmbed && detectedEmbed.platform !== "link";
@@ -128,6 +75,7 @@ export function CreatePublicationModal({
         user_id: userId,
         content: content,
         media_url: mediaUrl,
+        media_urls: uploadedPhotos.urls,
         category: category || null,
         likes_count: 0,
         comments_count: 0
@@ -146,14 +94,14 @@ export function CreatePublicationModal({
 
       if (error) {
         console.error('Помилка створення публікації:', error);
-        toast.error('Помилка при створенні публікації');
-        return;
+        throw error;
       }
 
       console.log('Публікацію створено:', data);
       toast.success('Публікацію успішно створено!');
       
       // Очищаємо форму
+      photoState.reset();
       setContent("");
       setCategory("");
       setVideoOrientation("auto");
@@ -169,6 +117,7 @@ export function CreatePublicationModal({
       }
       
     } catch (error) {
+      await uploadedPhotos?.cleanup();
       console.error('Помилка при створенні публікації:', error);
       toast.error('Не вдалося створити публікацію');
     } finally {
@@ -185,8 +134,8 @@ export function CreatePublicationModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog open={open} onOpenChange={o => { if (!isUploading) onOpenChange(o); }}>
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Створити публікацію</DialogTitle>
         </DialogHeader>
@@ -251,63 +200,12 @@ export function CreatePublicationModal({
             </Select>
           </div>
 
-          <div>
-            <Label>Медіафайл (опціонально)</Label>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-            
-            {!selectedFile ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                Додати зображення або відео (до 50MB)
-              </Button>
-            ) : (
-              <div className="space-y-2">
-                <div className="relative">
-                  {selectedFile.type.startsWith('image/') ? (
-                    <img 
-                      src={previewUrl || ''} 
-                      alt="Preview" 
-                      className="w-full h-32 object-cover rounded"
-                    />
-                  ) : (
-                    <video 
-                      src={previewUrl || ''} 
-                      className="w-full h-32 object-cover rounded"
-                      controls
-                    />
-                  )}
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    onClick={removeFile}
-                    className="absolute top-2 right-2"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
-                </p>
-              </div>
-            )}
-          </div>
-
+          <PostPhotoPicker state={photoState} disabled={isUploading} />
+          {isUploading && <p role="status" className="text-sm text-muted-foreground">Завантажено {photoProgress} з {photoState.photos.length}</p>}
           <div className="flex gap-2 pt-4">
             <Button 
               onClick={handleSubmit} 
-              disabled={isUploading || !content.trim()}
+              disabled={isUploading || (!content.trim() && !photoState.photos.length)}
               className="flex-1"
             >
               {isUploading ? "Створення..." : "Опублікувати"}
