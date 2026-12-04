@@ -231,7 +231,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
           )}
         </div>
 
-        <PostPhotoPicker state={photoState} disabled={isSubmitting} />
+        <PostPhotoPicker state={photoState} disabled={isSubmitting} onAdd={() => { clearMedia(); setIsExpanded(true); }} />
         {isSubmitting && photoState.photos.length > 0 && <p role="status" className="text-sm text-muted-foreground">Завантажено {photoProgress} з {photoState.photos.length}</p>}
         {/* Медіа превʼю */}
         {mediaPreview && (
@@ -290,7 +290,7 @@ export function CreatePostBar({ user, onSuccess }: CreatePostBarProps) {
         )}
 
         {/* Розділювач + кнопки медіа + кнопка публікації */}
-        <div className="border-t mt-3 pt-3 flex items-center justify-between">
+        <div className="border-t mt-3 pt-3 flex flex-wrap gap-2 items-center justify-between">
           <div className="flex items-center gap-1">
             <Button
               type="button"

@@ -2,20 +2,16 @@ import { usePostPhotos } from '@/hooks/usePostPhotos';
 import { PostPhotoPicker } from '@/components/publications/PostPhotoPicker';
 import { uploadPostPhotos } from '@/lib/uploadPostPhotos';
 import { postPhotoUrls } from '@/lib/postPhotos';
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, X, Edit2 } from "lucide-react";
 import { toast } from "sonner";
-import { uploadToStorage } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
 import { z } from "zod";
-import { ImageCropEditor } from "@/components/ui/ImageCropEditor";
-import { compressImageAsFile, dataUrlToBlob, OUTPUT_FORMAT, OUTPUT_EXTENSION } from "@/lib/imageCompression";
 import { extractVideoEmbed } from "@/lib/videoEmbed";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { GreetingRecipientPicker, type GreetingRecipient } from "@/components/groups/GreetingRecipientPicker";
@@ -58,14 +54,9 @@ export function EditPublicationModal({
   const [isUpdating, setIsUpdating] = useState(false);
   const photoState = usePostPhotos();
   const [photoProgress, setPhotoProgress] = useState(0);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [keepExistingMedia, setKeepExistingMedia] = useState(true);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Image editor state
-  const [showImageEditor, setShowImageEditor] = useState(false);
-  const [originalImageSrc, setOriginalImageSrc] = useState<string | null>(null);
 
   // Синхронізуємо стан при зміні поста
   useEffect(() => {
@@ -75,8 +66,6 @@ export function EditPublicationModal({
       setRecipient(post.target || null);
       setCategory(post.category || "");
       setPreviewUrl(post.media_url || null);
-      setSelectedFile(null);
-      setKeepExistingMedia(!!post.media_url);
       setVideoOrientation(
         post.video_orientation === "vertical" || post.video_orientation === "horizontal"
           ? post.video_orientation
@@ -140,21 +129,7 @@ export function EditPublicationModal({
     }
   };
 
-  const removeFile = () => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setKeepExistingMedia(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
   if (!post) return null;
-
-  const isImage = previewUrl && (
-    selectedFile?.type.startsWith('image/') || 
-    (!selectedFile && (previewUrl.includes('.jpg') || previewUrl.includes('.jpeg') || previewUrl.includes('.png') || previewUrl.includes('.gif') || previewUrl.includes('.webp')))
-  );
 
   return (
     <>
@@ -236,7 +211,7 @@ export function EditPublicationModal({
             <div className="flex gap-2 pt-4">
               <Button 
                 onClick={handleSubmit} 
-                disabled={isUpdating || (!content.trim() && !photoState.photos.length && !previewUrl)}
+                disabled={isUpdating || (!content.trim() && !photoState.photos.length && !(!postPhotoUrls([], previewUrl).length && previewUrl))}
                 className="flex-1"
               >
                 {isUpdating ? "Збереження..." : "Зберегти зміни"}

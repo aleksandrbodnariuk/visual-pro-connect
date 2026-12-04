@@ -494,7 +494,7 @@ export function NewsFeed() {
             )}
           </div>
 
-          <PostPhotoPicker state={photoState} disabled={isUploading} />
+          <PostPhotoPicker state={photoState} disabled={isUploading} onAdd={() => { removeFile(); setIsFormExpanded(true); }} />
           {isUploading && photoState.photos.length > 0 && <p role="status" className="text-sm text-muted-foreground">Завантажено {photoProgress} з {photoState.photos.length}</p>}
           {previewUrl && selectedFile && (
             <div className="mt-3 relative rounded-lg overflow-hidden border bg-muted/30">
@@ -513,7 +513,7 @@ export function NewsFeed() {
             </div>
           )}
 
-          <div className="border-t mt-3 pt-3 flex items-center justify-between">
+          <div className="border-t mt-3 pt-3 flex flex-wrap gap-2 items-center justify-between">
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="sm" onClick={() => videoInputRef.current?.click()}
                 className="h-10 px-2.5 sm:px-3.5 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 gap-1.5" title="Відео">

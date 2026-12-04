@@ -1,20 +1,16 @@
 import { usePostPhotos } from '@/hooks/usePostPhotos';
 import { PostPhotoPicker } from '@/components/publications/PostPhotoPicker';
 import { uploadPostPhotos } from '@/lib/uploadPostPhotos';
-import { postPhotoUrls } from '@/lib/postPhotos';
 
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Upload, X } from "lucide-react";
 import { toast } from "sonner";
-import { uploadToStorage } from "@/lib/storage";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
-import { compressImageAsFile, validateImageSize, OUTPUT_FORMAT, OUTPUT_EXTENSION } from "@/lib/imageCompression";
 import { extractVideoEmbed } from "@/lib/videoEmbed";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
@@ -25,7 +21,6 @@ const postSchema = z.object({
   category: z.string().max(50).optional().nullable()
 });
 
-const HEIC_TYPES = ['image/heic', 'image/heif'];
 
 interface CreatePublicationModalProps {
   open: boolean;
@@ -46,9 +41,6 @@ export function CreatePublicationModal({
   const [isUploading, setIsUploading] = useState(false);
   const photoState = usePostPhotos();
   const [photoProgress, setPhotoProgress] = useState(0);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async () => {
     if (isUploading || (!content.trim() && !photoState.photos.length)) return;
@@ -105,8 +97,6 @@ export function CreatePublicationModal({
       setContent("");
       setCategory("");
       setVideoOrientation("auto");
-      setSelectedFile(null);
-      setPreviewUrl(null);
       
       // Закриваємо модальне вікно
       onOpenChange(false);
@@ -122,14 +112,6 @@ export function CreatePublicationModal({
       toast.error('Не вдалося створити публікацію');
     } finally {
       setIsUploading(false);
-    }
-  };
-
-  const removeFile = () => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
     }
   };
 
