@@ -132,14 +132,14 @@ function TreeView({ roots, kids, stats }: { roots: Row[]; kids: Map<string, Row[
           <ul>{roots.map(render)}</ul>
         </div>
       </div>
-      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex flex-wrap items-center justify-center gap-1 rounded-md border border-border bg-card px-2 py-1 shadow text-xs">
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => zoomBy(1 / 1.2)} aria-label="Зменшити"><Minus className="h-4 w-4" /></Button>
+      <div className="flex flex-wrap items-center justify-center gap-1 border-t border-border bg-card text-card-foreground px-2 py-1 text-xs">
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Зменшити" onClick={() => zoomBy(1 / 1.2)} aria-label="Зменшити"><Minus className="h-4 w-4" /></Button>
         <span className="w-10 text-center">{Math.round(z * 100)}%</span>
-        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => zoomBy(1.2)} aria-label="Збільшити"><Plus className="h-4 w-4" /></Button>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => { setZ(1); setOff({ x: 0, y: 0 }); }}><RotateCcw className="h-3.5 w-3.5 mr-1" />Скинути</Button>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => setOpen(new Set())}><Shrink className="h-3.5 w-3.5 mr-1" />Згорнути все</Button>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => setOpen(new Set(stats.keys()))}><Expand className="h-3.5 w-3.5 mr-1" />Розгорнути все</Button>
-        <Button size="sm" variant="ghost" className="h-8" onClick={() => box.current?.parentElement?.requestFullscreen?.()}><Maximize2 className="h-3.5 w-3.5 mr-1" />Повний екран</Button>
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Збільшити" onClick={() => zoomBy(1.2)} aria-label="Збільшити"><Plus className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Скинути" aria-label="Скинути" onClick={() => { setZ(1); setOff({ x: 0, y: 0 }); }}><RotateCcw className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Згорнути все" aria-label="Згорнути все" onClick={() => setOpen(new Set())}><Shrink className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Розгорнути все" aria-label="Розгорнути все" onClick={() => setOpen(new Set(stats.keys()))}><Expand className="h-4 w-4" /></Button>
+        <Button size="icon" variant="ghost" className="h-11 w-11 text-card-foreground" title="Повний екран" aria-label="Повний екран" onClick={() => box.current?.parentElement?.requestFullscreen?.()}><Maximize2 className="h-4 w-4" /></Button>
       </div>
     </div>
   );
