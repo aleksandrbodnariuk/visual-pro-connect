@@ -3,14 +3,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Minus, Plus, RotateCcw, Shrink, Expand, Maximize2, Network, List, Phone, Trash2, Users } from 'lucide-react';
-import { bonusPercent, groupPv, type PlanNode } from '@/lib/amwayPlan';
+import { levelLabel, targetLabel, focusLabel, isActivePartner, levelRank, type TeamPlanning } from '@/lib/teamPlanning';
 
-type Row = PlanNode & { full_name: string; phone?: string | null };
-const fmt = (n: number) => Number(n).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+type Row = TeamPlanning & { id: string; sponsor_id: string | null; full_name: string; phone?: string | null };
 
-interface Props { rows: Row[]; canEdit: boolean; onSetPv: (id: string, pv: number) => void; onDelete: (id: string) => void }
+interface Props { rows: Row[]; canEdit: boolean; onEdit: (row: Row) => void; onDelete: (id: string) => void }
 
-export function TeamStructure({ rows, canEdit, onSetPv, onDelete }: Props) {
+export function TeamStructure({ rows, canEdit, onEdit, onDelete }: Props) {
   const [view, setView] = useState<'tree' | 'list'>(() => (localStorage.getItem('team_view') as any) || 'tree');
   useEffect(() => { localStorage.setItem('team_view', view); }, [view]);
 
@@ -20,11 +19,11 @@ export function TeamStructure({ rows, canEdit, onSetPv, onDelete }: Props) {
     return m;
   }, [rows]);
   const stats = useMemo(() => {
-    const s = new Map<string, { g: number; down: number; depth: number }>();
+    const s = new Map<string, { down: number; depth: number }>();
     const walk = (id: string, d: number): number => {
       const c = kids.get(id) || [];
       const down = c.reduce((a, x) => a + 1 + walk(x.id, d + 1), 0);
-      s.set(id, { g: groupPv(rows, id), down, depth: d });
+      s.set(id, { down, depth: d });
       return down;
     };
     rows.filter((r) => !r.sponsor_id || !rows.some((x) => x.id === r.sponsor_id)).forEach((r) => walk(r.id, 0));
@@ -42,23 +41,23 @@ export function TeamStructure({ rows, canEdit, onSetPv, onDelete }: Props) {
       </div>
       {view === 'tree'
         ? <TreeView roots={roots} kids={kids} stats={stats} />
-        : <ListView rows={rows} stats={stats} canEdit={canEdit} onSetPv={onSetPv} onDelete={onDelete} />}
+        : <ListView rows={rows} stats={stats} canEdit={canEdit} onEdit={onEdit} onDelete={onDelete} />}
     </div>
   );
 }
 
-function NodeCard({ r, st }: { r: Row; st?: { g: number; down: number } }) {
-  const active = Number(r.personal_pv) >= 100;
+function NodeCard({ r, st }: { r: Row; st?: { down: number } }) {
+  const active = isActivePartner(r);
   return (
-    <div className="w-44 rounded-md border border-border bg-card text-card-foreground shadow-sm text-left">
+    <div className="w-52 rounded-md border border-border bg-card text-card-foreground shadow-sm text-left">
       <div className="p-2 space-y-0.5 text-[11px] leading-tight">
         <div className="flex items-center gap-1">
           <span className={`h-2 w-2 rounded-full shrink-0 ${active ? 'bg-primary' : 'bg-muted-foreground'}`} />
-          <p className="font-semibold uppercase truncate" title={r.full_name}>{r.full_name}</p>
+          <p className="font-semibold break-words" title={r.full_name}>{r.full_name}</p>
         </div>
-        <p className="font-bold">{bonusPercent(st?.g || 0)}%</p>
-        <p><span className="text-muted-foreground">PPV</span> <b>{fmt(r.personal_pv)}</b></p>
-        <p><span className="text-muted-foreground">GPV</span> <b>{fmt(st?.g || 0)}</b></p>
+        <p className="font-bold pt-1">{levelLabel(r.current_level)}</p>
+        <p className="text-primary font-medium break-words">Ціль: {targetLabel(r.target_level)}</p>
+        <p className="text-muted-foreground">{focusLabel(r)}</p>
         <p className="flex items-center gap-1"><Users className="h-3 w-3 text-muted-foreground" /><b>{st?.down || 0}</b>
           {r.phone && <a href={`tel:${r.phone}`} className="ml-auto text-primary" aria-label="Подзвонити"><Phone className="h-3 w-3" /></a>}</p>
       </div>
@@ -88,7 +87,7 @@ function TreeView({ roots, kids, stats }: { roots: Row[]; kids: Map<string, Row[
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
   const zoomBy = (f: number) => {
-    const el = box.current!; const px = el.clientWidth / 2, py = el.clientHeight / 2;
+    const el = box.current; if (!el) return; const px = el.clientWidth / 2, py = el.clientHeight / 2;
     const next = Math.min(2, Math.max(0.2, z * f)); const k = next / z;
     setOff({ x: px - (px - off.x) * k, y: py - (py - off.y) * k }); setZ(next);
   };
@@ -101,9 +100,9 @@ function TreeView({ roots, kids, stats }: { roots: Row[]; kids: Map<string, Row[
         <div className="inline-flex flex-col items-center">
           <NodeCard r={r} st={stats.get(r.id)} />
           {c.length > 0 && (
-            <button onPointerDown={(e) => e.stopPropagation()} onClick={() => toggle(r.id)} className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold hover:bg-accent">
+            <Button size="sm" variant="secondary" onPointerDown={(e) => e.stopPropagation()} onClick={() => toggle(r.id)} className="mt-1 min-h-11">
               {c.length}{isOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-            </button>
+            </Button>
           )}
         </div>
         {c.length > 0 && isOpen && <ul>{c.map(render)}</ul>}
@@ -146,37 +145,38 @@ function TreeView({ roots, kids, stats }: { roots: Row[]; kids: Map<string, Row[
   );
 }
 
-function ListView({ rows, stats, canEdit, onSetPv, onDelete }: { rows: Row[]; stats: Map<string, any> } & Omit<Props, 'rows'>) {
+function ListView({ rows, stats, canEdit, onEdit, onDelete }: { rows: Row[]; stats: Map<string, any> } & Omit<Props, 'rows'>) {
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState<'gpv' | 'ppv' | 'name'>('gpv');
+  const [sort, setSort] = useState<'target' | 'level' | 'name'>('name');
+  const [focus, setFocus] = useState('all');
   const byId = new Map(rows.map((r) => [r.id, r]));
   const list = rows
-    .filter((r) => r.full_name.toLowerCase().includes(q.toLowerCase()))
+    .filter((r) => r.full_name.toLowerCase().includes(q.toLowerCase()) && (focus === 'all' || r.focus_status === focus))
     .sort((a, b) => sort === 'name' ? a.full_name.localeCompare(b.full_name, 'uk')
-      : sort === 'ppv' ? Number(b.personal_pv) - Number(a.personal_pv)
-      : (stats.get(b.id)?.g || 0) - (stats.get(a.id)?.g || 0));
+      : sort === 'level' ? levelRank(b.current_level) - levelRank(a.current_level)
+      : targetLabel(a.target_level).localeCompare(targetLabel(b.target_level), 'uk'));
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <Input className="max-w-xs" placeholder="Пошук за прізвищем" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="h-10 rounded-md border border-input bg-background px-2 text-sm" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-          <option value="gpv">За груповими балами</option><option value="ppv">За особистими балами</option><option value="name">За іменем</option>
+        <select aria-label="Сортування партнерів" className="min-h-11 rounded-md border border-input bg-background px-2 text-sm" value={sort} onChange={(e) => setSort(e.target.value as any)}>
+          <option value="target">За цілями</option><option value="level">За рівнем</option><option value="name">За іменем</option>
         </select>
+        <select aria-label="Фільтр фокусу" className="min-h-11 rounded-md border border-input bg-background px-2 text-sm" value={focus} onChange={(e) => setFocus(e.target.value)}><option value="all">Усі партнери</option><option value="key">Ключові партнери</option><option value="starter">Новачки</option><option value="client">Клієнти</option><option value="paused">Пауза</option></select>
       </div>
       <div className="divide-y divide-border rounded-md border border-border">
         {list.map((r) => {
           const st = stats.get(r.id);
           return (
             <div key={r.id} className="flex flex-wrap items-center gap-2 p-2 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium truncate">{r.full_name}</p>
+              <div className="min-w-0 basis-full sm:basis-auto flex-1">
+                <p className="font-medium break-words">{r.full_name}</p>
                 <p className="text-xs text-muted-foreground">Рівень {st?.depth ?? 0} · Спонсор: {r.sponsor_id ? byId.get(r.sponsor_id)?.full_name || '—' : '—'} · у глибині {st?.down || 0}</p>
               </div>
-              <Badge variant="secondary">{bonusPercent(st?.g || 0)}%</Badge>
-              <span className="text-xs">PPV <b>{fmt(r.personal_pv)}</b></span>
-              <span className="text-xs">GPV <b>{fmt(st?.g || 0)}</b></span>
-              {canEdit && <Input className="h-9 w-24" type="number" defaultValue={r.personal_pv} aria-label="Особисті бали"
-                onBlur={(e) => Number(e.target.value) !== Number(r.personal_pv) && onSetPv(r.id, Math.max(0, Number(e.target.value)))} />}
+              <Badge variant="secondary">{levelLabel(r.current_level)}</Badge>
+              <span className="text-sm text-primary break-words">Ціль: {targetLabel(r.target_level)}</span>
+              <span className="text-xs text-muted-foreground">{focusLabel(r)}</span>
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => onEdit(r)}>Ціль і план</Button>
               {r.phone && <a href={`tel:${r.phone}`} className="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-muted" aria-label="Подзвонити"><Phone className="h-4 w-4" /></a>}
               {canEdit && <Button size="icon" variant="ghost" className="h-9 w-9" onClick={() => onDelete(r.id)} aria-label="Видалити"><Trash2 className="h-4 w-4 text-destructive" /></Button>}
             </div>

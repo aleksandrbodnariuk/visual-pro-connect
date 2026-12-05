@@ -4440,11 +4440,15 @@ export type Database = {
       }
       team_partners: {
         Row: {
+          album_editor_confirmed: boolean
           co_full_name: string | null
           co_phone: string | null
           co_user_id: string | null
           created_at: string
+          current_level: string | null
+          focus_status: string
           full_name: string
+          goal_actions: NonNullable<Json>
           id: string
           is_platinum: boolean
           notes: string | null
@@ -4453,16 +4457,23 @@ export type Database = {
           phone: string | null
           sponsor_id: string | null
           status: string
+          target_date: string | null
+          target_level: string | null
+          target_note: string
           updated_at: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          album_editor_confirmed?: boolean
           co_full_name?: string | null
           co_phone?: string | null
           co_user_id?: string | null
           created_at?: string
+          current_level?: string | null
+          focus_status?: string
           full_name: string
+          goal_actions?: NonNullable<Json>
           id?: string
           is_platinum?: boolean
           notes?: string | null
@@ -4471,15 +4482,22 @@ export type Database = {
           phone?: string | null
           sponsor_id?: string | null
           status?: string
+          target_date?: string | null
+          target_level?: string | null
+          target_note?: string
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          album_editor_confirmed?: boolean
           co_full_name?: string | null
           co_phone?: string | null
           co_user_id?: string | null
           created_at?: string
+          current_level?: string | null
+          focus_status?: string
           full_name?: string
+          goal_actions?: NonNullable<Json>
           id?: string
           is_platinum?: boolean
           notes?: string | null
@@ -4488,6 +4506,9 @@ export type Database = {
           phone?: string | null
           sponsor_id?: string | null
           status?: string
+          target_date?: string | null
+          target_level?: string | null
+          target_note?: string
           updated_at?: string
           user_id?: string | null
         }

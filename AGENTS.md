@@ -35,3 +35,5 @@
 - Dialog, alert-dialog, sheet and drawer surfaces use the shared opaque `modal-surface` and themed `modal-overlay` CSS classes; keep portal backgrounds independent of page backgrounds so underlying content cannot bleed through.
 
 - Multi-photo posts use ordered `posts.media_urls`, a legacy cover fallback and shared picker/upload/collage components; sequential uploads avoid phone memory spikes and failed saves clean only newly staged files.
+
+- Team planning uses explicit manager-confirmed levels and action-based progress, never live PV-derived levels; targets and focus remain branch-scoped, and legacy album access is preserved separately so stale volume cannot grant new privileges.

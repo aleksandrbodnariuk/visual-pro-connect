@@ -58,6 +58,10 @@ export default function RewardsCalculator() {
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+        <h3 className="font-semibold">Тренажер цілей</h3>
+        <Badge variant="outline">Навчальний сценарій</Badge>
+      </div>
       <Card className="p-3 space-y-2">
         <p className="text-sm font-medium">Приклади рівнів</p>
         <div className="flex flex-wrap gap-2">
